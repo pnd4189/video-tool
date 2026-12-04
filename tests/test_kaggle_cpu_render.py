@@ -369,6 +369,18 @@ def test_cleanup_refuses_before_publish(tmp_path, capsys):
     assert "not published yet" in capsys.readouterr().out
 
 
+def test_lsl_sizes_skip_rclone_notice():
+    listing = (
+        "2026/11/15 02:03:28 NOTICE: gdrive2: shared client_id is being retired\n"
+        "2904336255 2026-11-15 01:47:29.000000000 Tập 01 - Đêm Cổ Thành.mp4\n"
+        "   263094 2026-11-15 00:00:19.411000000 captions.srt\n"
+    )
+    assert kcpu.lsl_sizes(listing) == {
+        "Tập 01 - Đêm Cổ Thành.mp4": 2904336255,
+        "captions.srt": 263094,
+    }
+
+
 def test_finish_refuses_to_mix_sfx_twice(tmp_path, capsys):
     stage = tmp_path / "binh-thien-chap71"
     (stage / "outputs").mkdir(parents=True)

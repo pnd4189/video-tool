@@ -590,6 +590,16 @@ def verify(stage: Path) -> None:
         f"video {video_s:.2f}s, {size / 1e9:.2f} GB, youtube srt starts {first:.3f}s")
 
 
+def lsl_sizes(listing: str) -> dict[str, int]:
+    """Size by file name from `rclone lsl`. Skip notice lines; names may contain spaces."""
+    sizes = {}
+    for line in listing.splitlines():
+        parts = line.split(maxsplit=3)  # size, date, time, name
+        if len(parts) == 4 and parts[0].isdigit():
+            sizes[parts[3]] = int(parts[0])
+    return sizes
+
+
 def publish(stage: Path, remote: str) -> None:
     state = load_state(stage)
     need(state, "finished", "finish")
@@ -599,11 +609,7 @@ def publish(stage: Path, remote: str) -> None:
     say(f"publishing to {dest} …")
     run(["rclone", "copy", str(stage / "outputs"), dest, "--exclude", "thumbnail-candidate-*.jpg",
          "--transfers", "4"])
-    remote_sizes = {}
-    for line in run(["rclone", "lsl", dest, "--max-depth", "1"]).splitlines():
-        parts = line.split(maxsplit=3)
-        if len(parts) == 4:
-            remote_sizes[parts[3]] = int(parts[0])
+    remote_sizes = lsl_sizes(run(["rclone", "lsl", dest, "--max-depth", "1"]))
     local = {p.name: p.stat().st_size for p in (stage / "outputs").iterdir()
              if p.is_file() and not fnmatch.fnmatch(p.name, "thumbnail-candidate-*.jpg")}
     mismatched = {n: (s, remote_sizes.get(n)) for n, s in local.items() if remote_sizes.get(n) != s}
