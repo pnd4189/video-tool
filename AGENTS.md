@@ -11,13 +11,13 @@ thumbnail**. Visuals exist only to defeat YouTube's static-frame penalty. Speed-
 
 ## Entry points
 
-- Render an episode (Colab CLI by default, Modal, VPS on request, or local): `.agents/skills/make-video/SKILL.md`
+- Render an episode (Oracle VPS by default; Colab CLI, Modal or local when named): `.agents/skills/make-video/SKILL.md`
   (Claude: `/make-video <folder> [hints]`; agy/codex: the `make-video` skill).
 - Local render with pre-rendered parallax clips: `.agents/skills/parallax-video/SKILL.md`.
 - References (load only when the step needs them): `.agents/skills/make-video/references/`
   — `colab-runbook.md`, `modal-runbook.md`, `sfx-music.md`, `description-metadata.md`, `fx-parallax.md`,
   `pitfalls.md`, `series.yaml`, `lessons-inbox.md`; Kaggle (dormant): `kaggle-runbook.md`, `kaggle-cpu-runbook.md`.
-- Cloud architecture and setup: `docs/cloud-render-setup.md`, `docs/cloud-gpu-whisper-setup.md`.
+- Cloud architecture and setup: `docs/cloud-render-setup.md`, `docs/cloud-gpu-whisper-setup.md`. Thiên Hành Kiện CTA text art: `text-art-lock.md`.
 
 ## Asset folder convention (short)
 
@@ -80,8 +80,8 @@ Detail and mechanics live in the linked reference. Ask the user before changing 
 - **Every published mp4 carries publisher metadata and is named after the episode title**
   (`videotool metadata`, last step). The filename matters (YouTube prefills the title); in-file tags
   are a cheap bet, not a ranking lever. A series' channel/URL/author/credit is fixed from tập 1 —
-  ask for a new series. From BT Chap 41 / ĐS Chap 30; published episodes untouched. *(2026-08-24.)*
-  → description-metadata.md, series.yaml
+  ask for a new series. From BT Chap 41 / ĐS Chap 30; published episodes untouched. *(2026-08-24.)* File name = Title tag =
+  the line of the series' title list, never a folder name; THK recap/ending inserts *(2026-11-26/12-03)* → description-metadata.md, series.yaml, recap-inserts.md
 - **ĐẠO SĨ title `|` is written as ` - `** in `project.title`. *(2026-08-24.)*
 - **No Chinese characters** in descriptions or mp4 tags — Vietnamese names only. *(2026-08-25.)*
 - **No CapCut / external editor**; FFmpeg only.
@@ -104,10 +104,10 @@ Detail and mechanics live in the linked reference. Ask the user before changing 
 - **Atmosphere overlay = one clip from the local CC0/generated library**
   `~/.local/share/videotool/overlays/`, screen-blended in `gbrp` (never yuv420p — magenta tint).
   Masters stay on gdrive `KHÁC/HIỆU ỨNG VIDEO/`. *(2026-06-18; durable dir 2026-06-21.)* → fx-parallax.md
-- **Default render = Colab CLI on a high-RAM CPU VM** (`scripts/colab_render.py`, no browser tab): prepared and
-  finished here, the VM runs the Kaggle CPU box, no Drive key on it; 0.26 CU/h of 200 CU/month (AI Pro). Order:
-  Colab CLI 1st, Modal 2nd *(2026-10-20: Kaggle account banned)* → colab-runbook.md; the Oracle VPS on request
-  only, no narration cap *(2026-10-21)* → vps-runbook.md. Dormant: Kaggle GPU/TPU notebooks *(2026-07-11)* →
+- **Default render = the Oracle VPS** (`scripts/vps_render.py`, 4 cores, 0.88–0.93 h per video-hour): prepared and
+  finished here, the VPS runs the Kaggle CPU box, no Drive key on it, no narration cap. Colab CLI only for work
+  that needs a GPU or when the user names it, Modal when the user names it *(2026-11-02, reverses Colab 1st of
+  2026-10-20)* → vps-runbook.md, colab-runbook.md. Dormant: Kaggle GPU/TPU notebooks *(2026-07-11)* →
   kaggle-runbook.md; Kaggle CPU lane *(2026-10-12; baked + safety net 2026-10-13)* → kaggle-cpu-runbook.md.
 - **Local and cloud job preparation merge into one package step** (`videotool.creative`, driven by
   `videotool prepare` / `Colab/cloud_director.py`; `videotool creative lint` + `sfx-pin` check the

@@ -1,7 +1,7 @@
 ---
 name: make-video
-description: "Render an audio-story YouTube episode (Bình Thiên Sách, Đạo Sĩ Sợ Ma, …) from an asset folder, on a Colab high-RAM CPU VM through the Colab CLI (default, no browser), Modal (backup) or locally: author the creative layer, stage, render, verify, publish. Use when the user says render / make video / render on Colab / render on Modal, or points at a Chap folder."
-argument-hint: "<folder path or Drive link> [hints: Modal|local, overlay/FX, title, shorts]"
+description: "Render an audio-story YouTube episode (Bình Thiên Sách, Đạo Sĩ Sợ Ma, Thiên Hành Kiện, …) from an asset folder, on the Oracle VPS (default), the Colab CLI or Modal (when named) or locally: author the creative layer, stage, render, verify, add the recap/ending inserts a series asks for, publish. Use when the user says render / make video / render on the VPS / on Colab / on Modal, or points at a Chap or Tập folder."
+argument-hint: "<folder path or Drive link> [hints: Colab|Modal|local, overlay/FX, title, shorts]"
 ---
 
 # make-video
@@ -15,7 +15,7 @@ A Chap folder (gdrive path, mount path, or Drive link) containing: voice (`.wav`
 `Image/`, optional `Video/` (b-roll — always used), optional `Parallax/`, `Music/`, the provided
 `*_vi_qa.srt` + `*_vi_qa.txt`, `*_music_prompts.txt`, a scene plan (`*_scene_anchors.md` or
 `.work/scene-plan.md`), `CTA voice/`, a thumbnail folder, an ending image.
-Hints: `Modal` / `VPS` / `local`, FX/overlay wishes, `shorts`/`9x16`/`--all`.
+Hints: `Colab` / `Modal` / `local`, FX/overlay wishes, `shorts`/`9x16`/`--all`.
 
 ## Stop and ask the user (only these)
 
@@ -25,8 +25,17 @@ Hints: `Modal` / `VPS` / `local`, FX/overlay wishes, `shorts`/`9x16`/`--all`.
    the user already named it or said "không cần hỏi". No hint → render clean, propose nothing.
 3. **`Parallax/` partly filled** (fewer clips than `Image/`, or clips matching no image — lint warns),
    or no voice / no SRT / zero images and clips. No `Parallax/` at all is not a question: Ken Burns.
-4. Narration over the Colab lane's cap (3.5 h): Modal or local — one question.
+4. The user named Colab or Modal and the narration is over that lane's cap (3.5 h): VPS or local — one question.
 Everything else: decide, act, report at the end.
+
+## Series rules that change the work (read before Step 2)
+
+- **Title and file name** *(owner 2026-11-26, global)*: `project.title` is a line of the series' `title_source` list and nothing else — never a folder name or an
+  older list. The mp4 is named `<title>.mp4` and its Title tag is the same string; read both back with `exiftool` before publishing. Thiên Hành Kiện, from 2026-11-27:
+  `HOOK IN HOA - Thiên Hành Kiện (Tập N) - Audio Huyền Huyễn`; the author's name sits on line 1 of the description and in the tags, not in the title.
+- **Recap + ending inserts** *(series.yaml `recap_inserts: true`, owner 2026-11-26/12-03)*: after the render the episode gets a recap of the previous episode at the start and
+  a comment + spoiler-free introduction of the next episode at the end, spliced in without re-rendering the story → `references/recap-inserts.md`. Publish only after the splice.
+  Render-only agents do not publish the plain render of such a series.
 
 ## Hard safety rules
 
@@ -114,9 +123,10 @@ CJK chars, description length/placeholders, SFX pack files and drops, music cove
 coverage, title cards, `Image/` names (no SCENE number, a number used twice, a missing scene) and an
 empty voice file; the preview is the exact description `package` will render.
 
-## Step 4a — Colab render (default)
+## Step 4a — Colab render (only when the user says "Colab")
 
-Colab CLI, high-RAM CPU VM, no browser tab (user 2026-10-20; the Kaggle account is banned). Like Modal,
+Colab CLI, high-RAM CPU VM, no browser tab. The default lane until 2026-11-02; CPU renders now go to the VPS
+(Step 4e) and Colab is for GPU work or when the user names it. Like Modal,
 Colab only renders: the episode is staged, prepared and finished on this machine and no Drive key goes
 to the VM. A keeper cell keeps the kernel busy, its exec attached from here; with nothing connected Colab
 took the VM about 3 h after the last contact, also about 3 h after it started (runbook, measured 2026-10-20;
@@ -161,7 +171,7 @@ Shorts only on request: add `{preset: shorts-9x16}` to `outputs:` and `render --
 
 ## Step 4c — Modal render (backup runtime, user says "Modal")
 
-Colab CLI is #1 (Step 4a), Modal #2. Modal only renders: the job is prepared and finished locally, no Drive
+The Oracle VPS is the default (Step 4e); Modal runs only when the user names it. Modal only renders: the job is prepared and finished locally, no Drive
 credentials go to Modal. Everything (budget checklist, commands, expected signals, cleanup) is in
 `references/modal-runbook.md` — read it before the first command. Shape:
 
@@ -172,10 +182,10 @@ modal volume get vt-<slug> / "$STAGE-dl" --force   # then modal volume delete vt
 videotool sfx "$STAGE/job.yaml" && videotool package "$STAGE/job.yaml" && videotool metadata "$STAGE/job.yaml"
 ```
 
-## Step 4e — VPS render (only when the user says "VPS")
+## Step 4e — VPS render (default)
 
-The Oracle VPS over ssh (`ssh oracle-vps`, 2 ARM cores): the same box as Colab, prepared and finished here, no
-Drive key on the VPS, no narration cap, one job at a time (user 2026-10-21). Read `references/vps-runbook.md`
+The Oracle VPS over ssh (`ssh oracle-vps`, 4 ARM cores): the same box as Colab, prepared and finished here, no
+Drive key on the VPS, no narration cap, one job at a time (default since user 2026-11-02). Read `references/vps-runbook.md`
 first (setup without sudo, speed, signals), stage + prepare as Step 4a, dry run, then:
 
 ```bash

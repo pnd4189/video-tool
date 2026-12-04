@@ -1,6 +1,7 @@
-# VPS render runbook (Oracle, only on request)
+# VPS render runbook (Oracle, default lane)
 
-Runs only when the user names the VPS (user 2026-10-21); the default stays Colab CLI, then Modal.
+The default render for anything that needs no GPU (user 2026-11-02). Colab CLI is for GPU work or when the user
+names it; Modal when the user names it.
 `scripts/vps_render.py` is the Colab lane with an ssh transport: the episode is staged, prepared, finished
 and published on this machine, the VPS only runs the same box script (`kaggle_cpu_box.py`). **No Drive key on
 the VPS** — the rclone key has full-Drive scope and the VPS runs other services.
@@ -10,9 +11,9 @@ Sources: setup and a 12-min benchmark on the VPS, 2026-10-21; the first full epi
 
 ## Machine
 
-- `ssh oracle-vps` (alias in this machine's `~/.ssh/config`): Oracle Always Free A1, 2 Ampere Neoverse-N1
-  cores (no SMT), 11 GiB RAM, ~110 GB free, Ubuntu 24.04. Always Free covers 1,500 OCPU-h + 9,000 GB-h a month
-  = 2 cores / 12 GB around the clock; 4 cores would use it up in ~15 days (Oracle docs, read 2026-10-21).
+- `ssh oracle-vps` (alias in this machine's `~/.ssh/config`): Oracle A1 on a Pay As You Go account, 4 Ampere
+  Neoverse-N1 cores (no SMT), 23.4 GiB RAM, ~115 GB free, Ubuntu 24.04 (the box reports it, 2026-11-01). The user
+  counts 4 cores / 24 GB as free (2026-10-29). Another Oracle VM: set `VT_VPS_HOST` to its ssh alias.
 - User `ubuntu` has no password, so no `sudo`: everything lives in `~/vtbench`, set up without root:
   - `ff/bin/{ffmpeg,ffprobe}`: BtbN static build `ffmpeg-n8.1-latest-linuxarm64-gpl-8.1.tar.xz` (n8.1.3);
     Colab and this machine run Ubuntu's 6.1.1. Accepted on condition that the first full episode passes `finish`
@@ -20,10 +21,13 @@ Sources: setup and a 12-min benchmark on the VPS, 2026-10-21; the first full epi
   - `py/`: `python3 -m venv --without-pip py`, then `py/bin/python get-pip.py` (python3.12-venv is not installed).
     The box pip-installs the shipped videotool into it on every run.
   - Fonts: `fc-match Arial` = Liberation Sans, as on Colab.
-- The VPS's own `gdrive:` rclone remote had an expired token (2026-10-21). The lane does not need it.
+- The VPS has no `gdrive:` rclone remote any more (removed 2026-11-02). The lane does not need it.
 
 ## Speed
 
+- **4 cores, KTT bản ngắn T04-T08** (about 1 to 1.6 h of narration, 4 scene workers), 2026-11-01, the VPS alone:
+  render **0.88-0.93 h per video-hour**, a little faster than Colab's high-RAM VM (1.02). Down, 4 streams:
+  10-19 MB/s. Submit → published: about 1 h 40 for an episode of 1 to 1.5 h. Everything below ran on 2 cores.
 - Chương 991 of BT Chap 77 (724.6 s of video, 20 clips, overlay baked, 2500k cap, 2 scene workers), 2026-10-21:
   render 21.6 min = **1.79 h per video-hour**, ~1.75× the Colab high-RAM VM. Bundle up: 221 MiB in 9 s.
 - **BT Chap 82, the first full episode** (3 h 57 of narration, 303 clips, 2000k cap), 2026-10-21/22: box render
@@ -36,14 +40,14 @@ Sources: setup and a 12-min benchmark on the VPS, 2026-10-21; the first full epi
 - Load: both cores are full while the clips render (load ~10.5 in the heartbeats; a `ps` snapshot during Chap 78
   showed the two ffmpeg at 101 % + 87 % CPU, ~0.4 GB RAM each of 11.9 GB), load ~1.8 during the mux. Anything
   else on the VPS meanwhile (VieNeu TTS, another project's job) slows both, as on the Chap 82 night.
-- Plan with ~1.85 h of render per video-hour alone, plus ~25 min for the 4-stream download, finish and publish
-  (expected: the 4-stream download is not yet measured on a real episode).
+- Plan with ~0.92 h of render per video-hour alone, plus ~25 min for the 4-stream download, finish and publish.
 
 ## Rules
 
-- **Only on request.** One job at a time: `submit` takes `~/vtbench/jobs/.lock` and refuses while another
-  episode holds it, when the load is over 1.5 (VieNeu TTS shares the two cores; `--force` overrides the load
-  only) or under 20 GB is free.
+- **One job at a time:** `submit` takes `~/vtbench/jobs/.lock` and refuses while another episode holds it, when
+  the load is over 1.5 (VieNeu TTS took about 2.3 cores, one `ps` reading on 2026-10-29; `--force` overrides the
+  load only) or under 20 GB is free. Refused: retry later, or `--force` with the user's OK. Never fall back to
+  Colab, which is for GPU work.
 - **No narration cap and no safety-net stop** (user 2026-10-21): the VPS has no session wall, and the safety net
   would leave unfinished clips for this machine to render.
 - **Bitrate cap by length**: 2500k from ~2 h, 2200k from ~3.5 h, 2000k from ~3.9 h — the published mp4 must stay
@@ -65,8 +69,8 @@ Sources: setup and a 12-min benchmark on the VPS, 2026-10-21; the first full epi
    $VR run "$STAGE" --remote "gdrive:<path under the mount>/Chap NN" > "$HOME/.cache/videotool/$SLUG-vps.log" 2>&1
    ```
    Lines: `packing` → `bundle … VPS load …, lock free` → `uploading to oracle-vps:vtbench/jobs/<slug>` →
-   `uploaded in Ns` → `box started on oracle-vps (pid …)` → the box's first lines (`box: python 3.12.3 | 2 cpu`,
-   `ffmpeg: … n8.1.3`, `font:`, `bundle ok`, `encoder pinned: libx264-faster-capped…`, `render start (2 scene
+   `uploaded in Ns` → `box started on oracle-vps (pid …)` → the box's first lines (`box: python 3.12.3 | 4 cpu`,
+   `ffmpeg: … n8.1.3`, `font:`, `bundle ok`, `encoder pinned: libx264-faster-capped…`, `render start (4 scene
    workers, N scenes)`) → `heartbeat: N/M clips` every 5 min → `render COMPLETE on the VPS after X h` →
    `downloading … GB, 4 streams` → `downloaded in Ns (… MB/s), sha256 ok` → `freed the VPS …` → `fetched …` →
    `sfx mixed` → `package QA …` → `verified …` → `published N files, sizes match` → `freed …`. **Stop and look**

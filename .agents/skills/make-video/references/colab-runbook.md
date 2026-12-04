@@ -1,7 +1,8 @@
-# Colab CLI render runbook (default lane)
+# Colab CLI render runbook (GPU work, or when the user names Colab)
 
-The default render since 2026-10-20 (user: the Kaggle account is banned; the Google AI Pro plan brings
-200 Colab compute units a month). No browser tab: the official Colab CLI (`colab`) rents a high-RAM CPU
+The default render from 2026-10-20 to 2026-11-02; CPU renders now go to the Oracle VPS (vps-runbook.md) and the
+user keeps Colab for work that needs a GPU (user 2026-11-02). The Google AI Pro plan brings 200 Colab compute
+units a month. No browser tab: the official Colab CLI (`colab`) rents a high-RAM CPU
 VM and `scripts/colab_render.py` uploads the prepared episode, runs the Kaggle CPU lane's box script on
 it, downloads the render and stops the VM. Shaped like Modal and the Kaggle CPU lane: the episode is
 prepared and finished on this machine, Colab only renders, no Drive key goes to the VM (the rclone key

@@ -81,3 +81,51 @@ series:
     # Tập 1's own rendered description has no recap block — do not use it as the base.
     description_base: "Chap 1/Ke_Tru_Ta_DESCRIPTION_TEMPLATE_BASE.txt"
     status: ongoing
+
+  - id: dorflinde
+    name: "Das Gasthaus unter der Dorflinde"   # German sleep stories for adults; first series of the channel
+    stem_prefix: "dorflinde-"                  # dorflinde-NNN_de.{txt,wav,srt}; voice.wav = narration + fireplace layer
+    channel: "Beim Lampenlicht"
+    channel_url: "https://www.youtube.com/@BeimLampenlicht"   # user 2026-11-23
+    original_author: "Beim Lampenlicht"        # original stories written for the channel
+    copyright: "© Beim Lampenlicht"   # no mention of AI in any public text (user 2026-11-26)
+    # Plain list in the Story1 repo; titles keep "|" (YouTube title formula decided 2026-10-18).
+    title_source: "/home/dung/VIBE_CODING/Story1/assets/channel/dorflinde/youtube-titles.md"
+    title_pipe_to_dash: false
+    # No SFX pack: a sleep channel; the only room sound (fireplace, CC0) is premixed into voice.wav by Story1.
+    # Audio: duck false, the music bed in Music/ is pre-levelled 12 dB under the voice (Story1 phase-05).
+    srt_chapter_numbering: absolute           # the German SRT carries no chapter headings
+    cta:
+      intro: "CTA voice/cta-intro.mp4"         # 73.5 s, autumn ritual, Remotion text-art route B; shared by the autumn episodes
+      outro: "CTA voice/cta-outro.mp4"         # 50.5 s
+      set_cta_image: false
+    # German description, no Vietnamese markers: genre and tags need the second exiftool pass (memory youtube-mp4-metadata-rule).
+    description_base: "Tap 01/dorflinde-001_de_description.txt"
+    status: ongoing
+
+  - id: thien-hanh
+    name: "Thiên Hành Kiện"
+    stem_prefix: "thien-hanh-kien-"             # thien-hanh-kien-NNN_vi.{txt,wav,srt}
+    channel: "Chính Dịch Đường"
+    channel_url: "https://www.youtube.com/@ChinhDichDuongVN"
+    original_author: "Yến Lũy Sinh"
+    copyright: "Bản dịch & biên tập: Chính Dịch Đường. Nguyên tác: Yến Lũy Sinh."   # as written into Tập 4-6 (2026-11-26)
+    # Drive gdrive2 "1. YOUTUBE AUDIO/2. THIÊN HÀNH KIỆN/" (mounted at ~/cloud/gdrive-datc): episodes in "2. 40 TẬP/Tập NN - …/",
+    # outputs in each episode's outputs/. Titles from Tập 5 come ONLY from this list (user 2026-11-27, replaces the 2026-11-26 list):
+    # the episode folder names and the older lists (…_2026-11-26_…, Danh_Sach_Title_40_Tap_Thien_Hanh_Kien.md.docx) carry
+    # other hooks; never use them. Title = IN HOA hook + " - Thiên Hành Kiện (Tập N) - Audio Huyền Huyễn" (Tập 40: "(Tập Cuối) - Yến Lũy Sinh").
+    # The author's name is NOT in the title any more: it goes on line 1 of the description and in the tags (user 2026-11-27).
+    # The mp4 file name and its Title field must equal the listed title. Tập 1-4 are published; the list does not cover them.
+    # The .md is the plain-text copy of the user's ...2026-11-27_DANG-DUNG.md.docx next to it (title_status reads text, not docx).
+    title_source: "/home/dung/cloud/gdrive-datc/1. YOUTUBE AUDIO/2. THIÊN HÀNH KIỆN/0. TÀI LIỆU & BÁO CÁO/Danh_Sach_Title_40_Tap_Thien_Hanh_Kien_2026-11-27_DANG-DUNG.md"
+    title_pipe_to_dash: false
+    srt_chapter_numbering: absolute           # SRT headings carry the real chương number
+    cta:
+      intro: "CTA voice/cta-intro.mp4"         # 10.0 s; series master in gdrive2 CTA/ (copy into the episode's CTA voice/ before staging)
+      outro: "CTA voice/cta-outro.mp4"         # 12.0 s
+      set_cta_image: false
+    # Template with {{SUMMARY}} {{RECAP_PREV}} {{CHAPTERS}}: "0. TÀI LIỆU & BÁO CÁO/template/thien-hanh-kien_DESCRIPTION_TEMPLATE.txt";
+    # edit line 1 and add the "thiên hành kiện tập N" tag per episode. Recap + commentary inserts: plans/261126-1620-thk-recap-commentary/plan.md.
+    description_base: "0. TÀI LIỆU & BÁO CÁO/template/thien-hanh-kien_DESCRIPTION_TEMPLATE.txt"
+    recap_inserts: true                      # recap at the start + comment/teaser at the end of every episode → references/recap-inserts.md
+    status: ongoing

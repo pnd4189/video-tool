@@ -29,6 +29,10 @@ Hit Guitar Boing, creatorshome-sharp-pop, freesound pop-91931, soundreality-pop,
 `running-in-grass` (−47 dB). The `ktt-*` files were generated with Flow Music / Lyria 3.5, cut to
 10-12 s (knocks 3.5 s) and peak-normalised to −4 dBFS, so a cue at `gain_db` ≈ −12 sits at the
 usual −16 dBFS; voice-band files (`ktt-06`, `ktt-07`, `ktt-20`, `ktt-21`) go lower (≈ −20..−24).
+`ktt-07-whisper-murmur` is the exception: its own loudness is only −27.9 LUFS (peak −4.0 dBFS), so
+at −22 dB it sat 30.4 LU under the voice and `videotool review` warned "barely audible" (KTT Tập 6,
+2026-10-21); at −8 dB the warning cleared. Start it near −8, not −20..−24, and read the `review`
+`cue alone vs the voice` line for every voice-band file.
 `ktt-15-paper-fish-flutter` is a stop-gap (high-passed drone, no real paper rustle); prompts 03
 (hand bell) and 17 (child giggle) are not generated yet.
 
