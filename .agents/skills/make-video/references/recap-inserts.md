@@ -35,6 +35,12 @@ Final layout: `[intro CTA 10 s][recap][story][ending][outro CTA 12 s]`, spliced 
 ## Order of work for a new episode
 Render first (VPS lane), write the two texts while it renders, have them reviewed (owner approves when awake; an overnight run lets the orchestrator
 approve and the owner reviews in the morning), TTS on the Oracle VPS (never locally), Remotion + ffmpeg here, splice, verify, publish to the episode's `outputs/`.
+Keep every file of this work in `~/.cache/videotool/<stage>-inserts/` (TTS downloads, pictures, inserts, joins) and the files to publish in
+`<stage>-inserts/final/`; publish that folder, then free the machine at once (user 2026-12-04: no episode leaves junk on M6):
+`.venv/bin/python .agents/skills/make-video/scripts/purge_stage.py "$STAGE" --published-to "<remote>/outputs" --outputs-dir "$STAGE-inserts/final"`
+— it re-checks the published sizes against the final folder and deletes the stage, its -dl/-vps/… siblings and the -inserts folder. On the VPS delete the
+episode's TTS files when they are downloaded. Tập 7–10 piled up ~95 GB because the inserts were made outside the stage and the purge compared the
+unspliced render (2026-12-04).
 Tooling lives outside the repo, archived on the series Drive at `0. TÀI LIỆU & BÁO CÁO/cong-cu/thk-tools-2026-12-04.tar.gz` (Remotion project,
 worker prompts and scripts; paths inside are those of the 2026-12-03 run); nothing here is automated by `videotool` yet. The rclone root
 folder id of the series is in `~/.config/videotool/drive-roots.txt` on M6 (kept off this public repo).

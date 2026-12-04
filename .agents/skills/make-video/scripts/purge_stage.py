@@ -2,8 +2,12 @@
 
 Every lane that works in a local stage (Colab CLI, VPS, Kaggle CPU, Modal, local) ends here, so a published episode
 leaves behind only its run log and its review folder (contact sheet + loudness, a few MB), moved to
-`<stage>-review/`. Nothing is deleted unless every file in STAGE/outputs is at the publish path at the
-same size; a refusal deletes nothing. User decision 2026-10-15: clean up automatically, no question.
+`<stage>-review/`. Nothing is deleted unless every published file is at the publish path at the same size;
+a refusal deletes nothing. User decision 2026-10-15: clean up automatically, no question.
+
+A series with recap/ending inserts (references/recap-inserts.md) does that work in `<stage>-inserts/` and
+publishes `<stage>-inserts/final/`: pass it as --outputs-dir, and the insert folder goes with the stage.
+Each run also deletes review folders and run logs older than 30 days, so nothing piles up (user 2026-12-04).
 
     .venv/bin/python .agents/skills/make-video/scripts/purge_stage.py STAGE --published-to "gdrive:…/Chap NN/outputs"
 """
@@ -15,11 +19,14 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 CACHE_ROOT = Path.home() / ".cache/videotool"
-SIBLING_SUFFIXES = ("-dl", "-kcpu", "-colab", "-vps")  # the downloaded render and the Kaggle CPU / Colab / VPS bundle
+# the downloaded render, the Kaggle CPU / Colab / VPS bundle, the recap/ending insert work
+SIBLING_SUFFIXES = ("-dl", "-kcpu", "-colab", "-vps", "-inserts")
 REVIEW_SUFFIX = "-review"
+KEEP_DAYS = 30  # review folders and run logs older than this go at the next purge
 UNPUBLISHED = "thumbnail-candidate-*.jpg"  # never published, so never checked
 
 
@@ -55,8 +62,18 @@ def check_stage(stage: Path, cache_root: Path) -> Path:
     return stage
 
 
-def check_published(stage: Path, dest: str) -> None:
-    outputs = stage / "outputs"
+def check_outputs_dir(stage: Path, outputs_dir: Path | None) -> Path:
+    """The folder that was published: STAGE/outputs, or one inside the stage or one of its siblings."""
+    if outputs_dir is None:
+        return stage / "outputs"
+    resolved = outputs_dir.resolve()
+    owners = [stage, *(stage.parent / f"{stage.name}{suffix}" for suffix in SIBLING_SUFFIXES)]
+    if not any(resolved == owner or owner in resolved.parents for owner in owners):
+        raise PurgeError(f"{outputs_dir} is not inside {stage.name} or one of its sibling folders")
+    return resolved
+
+
+def check_published(outputs: Path, dest: str) -> None:
     local = {p.name: p.stat().st_size for p in outputs.iterdir()
              if p.is_file() and not fnmatch.fnmatch(p.name, UNPUBLISHED)} if outputs.is_dir() else {}
     if not any(name.endswith(".mp4") for name in local):
@@ -72,11 +89,12 @@ def tree_bytes(path: Path) -> int:
     return sum(os.lstat(os.path.join(top, name)).st_size for top, _, files in os.walk(path) for name in files)
 
 
-def purge(stage: Path, published_to: str, cache_root: Path = CACHE_ROOT) -> tuple[list[Path], int, Path | None]:
-    """Delete the stage and its -dl/-kcpu/-colab/-vps siblings once its outputs are published.
+def purge(stage: Path, published_to: str, cache_root: Path = CACHE_ROOT,
+          outputs_dir: Path | None = None) -> tuple[list[Path], int, Path | None]:
+    """Delete the stage and its -dl/-kcpu/-colab/-vps/-inserts siblings once its outputs are published.
     Returns the deleted folders, the bytes freed and where the review folder was kept."""
     stage = check_stage(stage, cache_root)
-    check_published(stage, published_to)
+    check_published(check_outputs_dir(stage, outputs_dir), published_to)
     review, kept = stage / ".videotool/review", stage.parent / f"{stage.name}{REVIEW_SUFFIX}"
     if kept.is_symlink():
         raise PurgeError(f"{kept} is a symlink; the review folder would be moved through it")
@@ -92,19 +110,43 @@ def purge(stage: Path, published_to: str, cache_root: Path = CACHE_ROOT) -> tupl
     return targets, freed, kept if kept.is_dir() else None
 
 
+def sweep_old(cache_root: Path, keep: Path | None = None, days: int = KEEP_DAYS,
+              now: float | None = None) -> list[Path]:
+    """Delete review folders and run logs directly under the cache root that are older than `days`."""
+    cutoff = (time.time() if now is None else now) - days * 86400
+    old = []
+    for path in cache_root.iterdir():
+        if path.is_symlink() or path == keep or path.stat().st_mtime >= cutoff:
+            continue
+        if path.is_dir() and path.name.endswith(REVIEW_SUFFIX):
+            shutil.rmtree(path)
+        elif path.is_file() and path.suffix == ".log":
+            path.unlink()
+        else:
+            continue
+        old.append(path)
+    return old
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("stage", type=Path, help="the episode stage, ~/.cache/videotool/<name>")
     parser.add_argument("--published-to", required=True,
                         help="where STAGE/outputs was published, e.g. gdrive:…/Chap 71/outputs")
+    parser.add_argument("--outputs-dir", type=Path,
+                        help="the folder that was published when it is not STAGE/outputs, e.g. STAGE-inserts/final")
     args = parser.parse_args(argv)
     try:
-        removed, freed, kept = purge(args.stage.expanduser(), args.published_to, CACHE_ROOT)
+        removed, freed, kept = purge(args.stage.expanduser(), args.published_to, CACHE_ROOT,
+                                     args.outputs_dir.expanduser() if args.outputs_dir else None)
     except PurgeError as exc:
         print(f"FAILED: {exc}; nothing deleted")
         return 1
     print(f"freed {freed / 1e9:.2f} GB: deleted {', '.join(p.name for p in removed)}"
           + (f"; review kept in {kept}" if kept else ""))
+    swept = sweep_old(CACHE_ROOT, keep=kept)
+    if swept:
+        print(f"deleted {len(swept)} review folder(s)/run log(s) older than {KEEP_DAYS} days")
     return 0
 
 

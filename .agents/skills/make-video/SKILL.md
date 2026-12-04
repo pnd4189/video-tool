@@ -35,7 +35,8 @@ Everything else: decide, act, report at the end.
   `HOOK IN HOA - Thiên Hành Kiện (Tập N) - Audio Huyền Huyễn`; the author's name sits on line 1 of the description and in the tags, not in the title.
 - **Recap + ending inserts** *(series.yaml `recap_inserts: true`, owner 2026-11-26/12-03)*: after the render the episode gets a recap of the previous episode at the start and
   a comment + spoiler-free introduction of the next episode at the end, spliced in without re-rendering the story → `references/recap-inserts.md`. Publish only after the splice.
-  Render-only agents do not publish the plain render of such a series.
+  Render-only agents do not publish the plain render of such a series. Its insert work lives in `<stage>-inserts/`; after publishing
+  `<stage>-inserts/final/` run `purge_stage.py … --outputs-dir "$STAGE-inserts/final"` so the episode leaves nothing on this machine.
 
 ## Hard safety rules
 
@@ -165,7 +166,7 @@ $VT sfx "$JOB" && $VT package "$JOB" && $VT metadata "$JOB"
 rclone copy "$STAGE/outputs" "$REMOTE/Output"
 ```
 Run the render in the background and watch the PID, not the file. After the publish, free the machine
-(unasked, user 2026-10-15; it re-checks every published size first):
+(unasked, user 2026-10-15; it re-checks every published size first; review folders and run logs older than 30 days go too, user 2026-12-04):
 `.venv/bin/python .agents/skills/make-video/scripts/purge_stage.py "$STAGE" --published-to "$REMOTE/Output"`.
 Shorts only on request: add `{preset: shorts-9x16}` to `outputs:` and `render --all`.
 
